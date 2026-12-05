@@ -1,0 +1,9 @@
+{
+  "purpose": "Isolated Evidence Integrity Gate 2C integration artifact",
+  "parentCommit": "845a8c4bbcc14f1f016eec5daede48b289761e06",
+  "sourceBranch": "codex/icsr-email-release",
+  "scope": "Existing landing/sign-in correction, native EI admin/API/cron routes and their dependency closure; no PV routes or customer corpora",
+  "allDataSynthetic": true,
+  "automaticGitDeployments": false,
+  "schedules": []
+}

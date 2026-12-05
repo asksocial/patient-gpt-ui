@@ -34,6 +34,7 @@ export type CanonicalFindingsLoadResult =
     };
 
 type CorpusDefinition = {
+  sourceFiles?: string[];
   source: AskAnalyticsSource;
   sourceLabel: string;
   relevancePolicy?: "standard" | "prequalified";
@@ -79,6 +80,7 @@ function discoverMeltwaterCorpus(
     : "";
 
   return {
+    sourceFiles: [relativePath],
     source: "meltwater_csv",
     sourceLabel: `${therapeuticArea}${moduleLabel} Meltwater canonical corpus`,
     load: () =>
@@ -112,7 +114,19 @@ const CORPORA: Record<
   string,
   CorpusDefinition
 > = {
+  glp_1: {
+    sourceFiles: ['data/glp-1.csv'],
+    source: "meltwater_csv",
+    sourceLabel: "GLP-1 Meltwater canonical corpus",
+    load: () => ingestMeltwaterCsv(requireFile("data/glp-1.csv"), {
+      sourceType: "meltwater",
+      therapeuticArea: "glp_1",
+      profileId: "glp_1",
+      includeCurated: false,
+    }) as CanonicalFinding[],
+  },
   hepatitis_b: {
+    sourceFiles: ['data/HepB_-_Patients__Caregivers - Mar 11, 2026 - 11 47 15 AM.csv'],
     source: "meltwater_csv",
     sourceLabel:
       "Hepatitis B Meltwater canonical corpus",
@@ -134,6 +148,7 @@ const CORPORA: Record<
     ] as unknown as CanonicalFinding[],
   },
   regenerative_aesthetics: {
+    sourceFiles: ['data/regen-aesthetics.csv'],
     source: "meltwater_csv",
     sourceLabel:
       "Regenerative Aesthetics Meltwater canonical corpus",
@@ -152,6 +167,7 @@ const CORPORA: Record<
       ) as CanonicalFinding[],
   },
   medical_aesthetics: {
+    sourceFiles: ['data/regen-aesthetics.csv'],
     source: "meltwater_csv",
     sourceLabel:
       "Medical Aesthetics approved shared Meltwater canonical corpus",
@@ -170,6 +186,7 @@ const CORPORA: Record<
       ) as CanonicalFinding[],
   },
   botulinum_toxin: {
+    sourceFiles: ['data/botulinum-toxin.csv'],
     source: "meltwater_csv",
     sourceLabel: "Botulinum toxin Meltwater canonical corpus",
     load: () =>
@@ -199,6 +216,7 @@ const MODULE_CORPORA: Record<
 > = {
   botulinum_toxin: {
     clinical_trials: {
+      sourceFiles: ["data/botulinum-toxin-clinical-trials.csv"],
       source: "meltwater_csv",
       sourceLabel: "Botulinum toxin Clinical Trials Meltwater corpus",
       relevancePolicy: "prequalified",
@@ -225,6 +243,36 @@ function resolveCoreCorpus(therapeuticArea: string) {
       CORPORA[therapeuticAreaId] ||
       discoverMeltwaterCorpus(therapeuticArea, therapeuticAreaId),
   };
+}
+
+/** Raw source files belong to the same registry as the analytical corpus.
+ * New discovered CSV corpora automatically carry their full source universe. */
+export function getCanonicalCorpusSourceFiles(therapeuticArea: string): string[] {
+  return (resolveCoreCorpus(therapeuticArea).corpus?.sourceFiles || []).map(file => path.resolve(process.cwd(), file));
+}
+
+/** Fingerprint the files actually used by a corpus, including the working root.
+ * Warm workers must not reuse findings from a replaced or removed export. */
+function sourceFilesRevision(sourceFiles: string[] = []) {
+  return JSON.stringify(sourceFiles.map(file => {
+    const absolutePath = path.resolve(process.cwd(), file);
+    try {
+      const stat = fs.statSync(absolutePath, { bigint: true });
+      return [absolutePath, String(stat.size), String(stat.mtimeNs), String(stat.ctimeNs)];
+    } catch {
+      // A missing file must miss the cache and follow the normal load error path.
+      return [absolutePath, "unavailable"];
+    }
+  }));
+}
+
+export function getCanonicalCorpusRevision(therapeuticArea: string) {
+  return sourceFilesRevision(resolveCoreCorpus(therapeuticArea).corpus?.sourceFiles);
+}
+
+function cacheCorpus(key: string, findings: CanonicalFinding[]) {
+  cachedCorpora.set(key, findings);
+  if (cachedCorpora.size > 16) cachedCorpora.delete(cachedCorpora.keys().next().value!);
 }
 
 export function getCanonicalCorpusAvailability(therapeuticArea: string) {
@@ -294,10 +342,8 @@ export function loadCanonicalFindingsForAsk(
     };
   }
 
-  let findings =
-    cachedCorpora.get(
-      therapeuticAreaId
-    );
+  const cacheKey = `${therapeuticAreaId}:${sourceFilesRevision(corpus.sourceFiles)}`;
+  let findings = cachedCorpora.get(cacheKey);
 
   if (!findings) {
     try {
@@ -330,10 +376,7 @@ export function loadCanonicalFindingsForAsk(
       };
     }
 
-    cachedCorpora.set(
-      therapeuticAreaId,
-      findings
-    );
+    cacheCorpus(cacheKey, findings);
   }
 
   return {
@@ -365,7 +408,7 @@ export function loadCanonicalFindingsForModule(
     return loadCanonicalFindingsForAsk(therapeuticArea);
   }
 
-  const cacheKey = `${therapeuticAreaId}:module:${moduleId}`;
+  const cacheKey = `${therapeuticAreaId}:module:${moduleId}:${sourceFilesRevision(moduleCorpus.sourceFiles)}`;
   let findings = cachedCorpora.get(cacheKey);
 
   if (!findings) {
@@ -394,7 +437,7 @@ export function loadCanonicalFindingsForModule(
       };
     }
 
-    cachedCorpora.set(cacheKey, findings);
+    cacheCorpus(cacheKey, findings);
   }
 
   return {
