@@ -37,6 +37,10 @@ export async function readSessionAccess(userId: string, organizationId?: string 
   }
   const membership = memberships.find(item => item.organization.id === membershipOrg);
   const membershipMarker = memberships.some(item => item.publicMetadata[PROVISIONING_MARKER]);
+  // A still-valid session token can outlive organization membership.
+  if (organizationId && !memberships.some(item => item.organization.id === organizationId)) {
+    return { user, account, access: "blocked" };
+  }
   if (!account) return { user, account: null, access: user.banned || marker || membershipMarker ? "blocked" : "allowed" };
 
   // Invitations for existing users leave their current access in place until
