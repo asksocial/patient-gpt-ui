@@ -10,7 +10,7 @@ export type PipelineDependencies = {
   environment: () => FoundationEnvironment;
   global: ScopedCall;
   scoped: (monitor: Monitor) => ScopedCall;
-  authorizedAdministrator: (actorId: string) => Promise<boolean>;
+  authorizedAdministrator: (actorId: string, principalId: string) => Promise<boolean>;
   importSources?: (monitor: Monitor, call: ScopedCall) => Promise<void>;
   afterCycle?: (monitor: Monitor, cycle: any, call: ScopedCall) => Promise<void>;
 };
@@ -22,7 +22,7 @@ export async function runEvidenceAutomation(dependencies: PipelineDependencies, 
   for (const monitor of monitors) {
     let code: string | null = null;
     try {
-      if (!await dependencies.authorizedAdministrator(monitor.created_by)) { code = "authorization_unavailable"; throw new Error("Governing administrator unavailable"); }
+      if (!await dependencies.authorizedAdministrator(monitor.created_by, monitor.principal_id)) { code = "authorization_unavailable"; throw new Error("Governing administrator unavailable"); }
       const call = dependencies.scoped(monitor);
       if (dependencies.importSources) {
         try { await dependencies.importSources(monitor, call); } catch { code = "source_import_failed"; throw new Error("Source import failed"); }
