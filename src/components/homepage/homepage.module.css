@@ -151,6 +151,8 @@
   color: var(--cream);
   box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--ink-deep) 55%, transparent);
 }
+.ask:target { outline: 2px solid var(--brand); outline-offset: 5px; }
+.ask:target .themes button:focus { outline: 2px solid var(--mint); outline-offset: 2px; }
 .askHeader {
   display: flex;
   flex-wrap: wrap;

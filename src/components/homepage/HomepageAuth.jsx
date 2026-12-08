@@ -25,9 +25,10 @@ export function HomepageLogin({ children }) {
   );
 }
 
-export function HomepageSignup({ children, className, workspaceLabel }) {
+export function HomepageSignup({ children, className, workspaceLabel, hideWhenSignedIn = false }) {
   const { isSignedIn } = useAuth();
   if (isSignedIn) {
+    if (hideWhenSignedIn) return null;
     return <Link href="/workspace" className={className}>{workspaceLabel} <span aria-hidden="true">→</span></Link>;
   }
   return (

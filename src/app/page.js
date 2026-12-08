@@ -113,7 +113,7 @@ export default function Home() {
             <h1 id="home-title">Understand what people are really saying—<em>and why it matters.</em></h1>
             <p className={styles.lead}>Ask a question in plain language. AskSocial finds the conversations, experiences and emerging narratives behind it—and shows you the evidence.</p>
             <div className={styles.actions}>
-              <HomepageSignup className={`${styles.button} ${styles.primary}`} workspaceLabel="Launch workspace">Get started</HomepageSignup>
+              <HomepageSignup className={`${styles.button} ${styles.primary}`} hideWhenSignedIn>Get started</HomepageSignup>
               <ExampleLink className={`${styles.button} ${styles.outline}`} />
             </div>
           </div>

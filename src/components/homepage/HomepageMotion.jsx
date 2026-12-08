@@ -83,13 +83,10 @@ export function HomepageMotion() {
 export function ExampleLink({ className }) {
   function openExample(event) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const panel = document.getElementById("example-answer");
-    const firstTheme = panel?.querySelector("button");
-    if (!firstTheme) return;
-    event.preventDefault();
-    window.history.replaceState(null, "", "#example-answer");
-    firstTheme.focus({ preventScroll: true });
-    panel.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    const selectedTheme = document.querySelector("#example-answer button[aria-pressed='true']");
+    if (!selectedTheme) return;
+    // Let the native hash link scroll even without JavaScript, then focus the selected theme.
+    window.requestAnimationFrame(() => selectedTheme.focus({ preventScroll: true }));
   }
 
   return <a href="#example-answer" className={className} onClick={openExample}>See an example answer</a>;
