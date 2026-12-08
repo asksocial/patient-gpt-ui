@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { preconnect, preload, preinit } from "react-dom";
+import styles from "./homepage.module.css";
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Inter:wght@400..600&display=swap";
 const DISPLAY_FONT = "https://fonts.gstatic.com/s/fraunces/v38/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2";
@@ -90,8 +91,9 @@ export function ExampleLink({ className, descriptionId }) {
   }
 
   return (
-    <a href="#example-answer" className={className} onClick={openExample} aria-describedby={descriptionId}>
+    <a href="#example-answer" className={`${className} ${styles.exampleLink}`} onClick={openExample} aria-describedby={descriptionId}>
       Try the interactive example
+      <span className={styles.exampleArrow} aria-hidden="true">→</span>
     </a>
   );
 }
