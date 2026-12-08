@@ -91,10 +91,13 @@ export function ExampleLink({ className, descriptionId }) {
   }
 
   return (
-    <a href="#example-answer" className={`${className} ${styles.exampleLink}`} onClick={openExample} aria-describedby={descriptionId}>
-      Try the interactive example
-      <span className={styles.exampleArrow} aria-hidden="true">→</span>
-    </a>
+    <div className={styles.exampleAction}>
+      <a href="#example-answer" className={`${className} ${styles.exampleLink}`} onClick={openExample} aria-describedby={descriptionId}>
+        Try the interactive example
+        <span className={styles.exampleArrow} aria-hidden="true">→</span>
+      </a>
+      <span className={styles.exampleConnector} aria-hidden="true" />
+    </div>
   );
 }
 

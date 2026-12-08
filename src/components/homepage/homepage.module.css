@@ -137,13 +137,38 @@
 .home .outline:hover { background: var(--white); }
 .home .navButton { padding: 10px 20px; font-size: 15px; }
 
-.hero { display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: clamp(28px, 4.2vw, 56px); align-items: center; padding-block: 48px 96px; }
+.hero { --hero-gap: clamp(28px, 4.2vw, 56px); display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: var(--hero-gap); align-items: center; padding-block: 48px 96px; }
 .heroEyebrow { display: flex; align-items: baseline; gap: 8px; }
 .heroEyebrow::before { content: ""; flex: 0 0 8px; height: 8px; align-self: center; background: var(--status-dot); border-radius: 50%; }
 .hero p.lead { margin-top: 28px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.exampleAction { display: flex; flex: 1 0 auto; align-items: center; }
+.exampleConnector {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  color: color-mix(in srgb, var(--brand) 60%, var(--paper));
+  pointer-events: none;
+}
+.exampleConnector::before,
+.exampleConnector::after {
+  position: absolute;
+  inset-inline-end: calc(12px - var(--hero-gap));
+  content: "";
+}
+.exampleConnector::before {
+  inset-inline-start: 8px;
+  border-top: 1px solid currentColor;
+}
+.exampleConnector::after {
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  transform: translateY(-3px) rotate(45deg);
+}
 .exampleArrow {
-  display: grid;
+  display: none;
   place-items: center;
   flex: none;
   width: 24px;
@@ -350,7 +375,9 @@
   .hero { padding-block: 40px 50px; gap: 36px; }
   .hero p.lead { margin-top: 20px; }
   .actions { margin-top: 25px; }
-  .exampleArrow { rotate: 90deg; }
+  .exampleAction { display: contents; }
+  .exampleConnector { display: none; }
+  .exampleArrow { display: grid; rotate: 90deg; }
   .ask { padding: 20px; }
   .question { padding-inline: 14px; }
   .themes button { font-size: 15px; padding-inline: 10px; }
