@@ -87,7 +87,7 @@ export default async function Home() {
               <div className="inline-flex items-center rounded-full bg-[var(--as-track)] px-4 py-2 text-xs font-semibold text-[var(--as-primary)] sm:text-sm">
                 AI-powered audience intelligence
               </div>
-              <h1 className="mt-8 max-w-[760px] text-[clamp(2.75rem,5.2vw,5.75rem)] font-semibold leading-[1.02] text-[var(--as-text)]">
+              <h1 className="mt-8 max-w-[760px] text-[clamp(2.75rem,5.2vw,5.75rem)]! font-semibold! leading-[1.02]! tracking-[-0.065em]! text-[var(--as-text)]">
                 Understand what people are really saying—and why it matters.
               </h1>
               <p className="mt-8 max-w-2xl text-lg leading-8 text-[var(--as-muted)] sm:text-xl">
@@ -237,17 +237,20 @@ function IntelligencePreview() {
     ["Emerging", "New use cases", "gold"],
   ];
   const tones = {
-    mint: "bg-[var(--as-tint)] text-[var(--as-primary)]",
-    blue: "bg-[var(--as-tint)] text-[var(--as-primary)]",
-    rose: "bg-[var(--as-tint)] text-[var(--as-primary)]",
-    gold: "bg-[var(--as-tint)] text-[var(--as-primary)]",
+    mint: "bg-[#dff3ec] text-[#16715f]",
+    blue: "bg-[#e3eef9] text-[#315f87]",
+    rose: "bg-[#fae3dc] text-[#a1433d]",
+    gold: "bg-[#fff0d2] text-[#865b08]",
   };
 
   return (
-    <div className="mx-auto w-full max-w-[650px] rounded-[var(--as-radius-card)] bg-[var(--as-field)] p-5 shadow-[var(--as-shadow-card)] sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white/55"><span>Ask</span><span className="text-[10px]">Illustrative answer</span></div>
-      <div className="mt-5 rounded-2xl bg-[var(--as-track)] px-5 py-5 text-lg font-semibold leading-7 text-[var(--as-text)] sm:text-xl">What themes are driving confusion or concern?</div>
-      <div className="mt-4 grid gap-3 rounded-2xl bg-[var(--as-card)] p-4 sm:grid-cols-2">
+    <div className="mx-auto w-full max-w-[650px] rounded-[2rem] bg-[#0b2822] p-5 shadow-[0_24px_70px_rgba(12,41,35,0.14)] sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/55!">
+        <span><span aria-hidden="true" className="mr-2 text-[#83dfcf]">✦</span>Ask</span>
+        <span className="text-[10px] tracking-[0.1em]">Illustrative answer</span>
+      </div>
+      <div className="mt-5 rounded-2xl bg-[#f4f0e6] px-5 py-5 text-lg font-semibold leading-7 text-[#0b2822] sm:text-xl">What themes are driving confusion or concern?</div>
+      <div className="mt-4 grid gap-3 rounded-2xl bg-[#edf3f0] p-4 sm:grid-cols-2">
         {insights.map(([label, title, tone]) => (
           <div key={label} className="rounded-2xl bg-white p-4">
             <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${tones[tone]}`}>{label}</span>
@@ -255,9 +258,9 @@ function IntelligencePreview() {
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm leading-6 text-white/70">Explore themes, investigate human experiences, and follow the evidence behind an answer.</p>
+      <p className="mt-5 text-sm leading-6 text-white/70!">Explore themes, investigate human experiences, and follow the evidence behind an answer.</p>
       <div className="mt-4 flex flex-wrap gap-2" aria-label="Example source types">
-        {["Communities", "Forums", "News", "Social platforms"].map((source) => <span key={source} className="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white/75">{source}</span>)}
+        {["Communities", "Forums", "News", "Social platforms"].map((source) => <span key={source} className="rounded-full border border-white/20! px-3 py-1.5 text-xs text-white/75!">{source}</span>)}
       </div>
     </div>
   );
@@ -265,9 +268,9 @@ function IntelligencePreview() {
 
 function FeatureCard({ icon, tone, title, text }) {
   const iconTone = {
-    mint: "bg-[var(--as-tint)] text-[var(--as-primary)]",
-    blue: "bg-[var(--as-tint)] text-[var(--as-primary)]",
-    gold: "bg-[var(--as-tint)] text-[var(--as-primary)]",
+    mint: "bg-[#dff3ec] text-[#0c7a69]",
+    blue: "bg-[#e3eef9] text-[#315f87]",
+    gold: "bg-[#fff0d2] text-[#865b08]",
   }[tone];
 
   return (
