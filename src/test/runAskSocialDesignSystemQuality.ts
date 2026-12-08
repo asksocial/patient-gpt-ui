@@ -7,6 +7,8 @@ const navigation = readFileSync(resolve(process.cwd(), "src/components/Ecosystem
 const compliance = readFileSync(resolve(process.cwd(), "src/components/PvComplianceCenter.jsx"), "utf8");
 const styles = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
 const landing = readFileSync(resolve(process.cwd(), "src/app/page.js"), "utf8");
+const homepageStyles = readFileSync(resolve(process.cwd(), "src/components/homepage/homepage.module.css"), "utf8");
+const homepageContent = readFileSync(resolve(process.cwd(), "src/components/homepage/content.ts"), "utf8");
 const designSystem = readFileSync(resolve(process.cwd(), "docs/design/asksocial-design-system-2.md"), "utf8");
 
 assert(shell.includes("asksocial-v2") && shell.includes("From conversation to intelligence"), "The redesigned shell must expose the AskSocial 2.0 brand thesis.");
@@ -35,11 +37,11 @@ assert(styles.includes("@media (hover: hover) and (pointer: fine)") && styles.in
 assert(styles.includes(".pv-lifecycle-card:hover") && compliance.includes("pv-lifecycle-card"), "PV lifecycle cards must expose the work-area rollover treatment.");
 assert(!styles.includes(".asksocial-workarea-header-card:hover"), "The page header card must remain visually anchored on rollover.");
 assert(styles.includes("prefers-reduced-motion") && styles.includes(":focus"), "The visual system must retain motion and focus accessibility safeguards.");
-assert(landing.includes('bg-[#edf3f0]') && landing.includes("LandingWordmark"), "The public landing page must use the Sage Mist ground and AskSocial wordmark.");
-assert(landing.includes("Understand what people are really saying—and why it matters.") && landing.includes("AI-powered audience intelligence"), "The landing hero must communicate the open-web audience intelligence positioning.");
-assert(landing.includes("IntelligencePreview") && landing.includes("What themes are driving confusion or concern?"), "The landing hero must retain its conversational intelligence preview.");
-for (const capability of ["Ask naturally", "Search beyond social", "Find what dashboards miss", "Understand what it means"]) {
-  assert(landing.includes(capability), `The landing capability grid is missing ${capability}.`);
+assert(homepageStyles.includes("--paper: #f7f6f2") && landing.includes("LandingWordmark"), "The public homepage must use its paper palette and AskSocial wordmark.");
+assert(landing.includes("Understand what people are really saying—<em>and why it matters.</em>") && landing.includes("Audience intelligence from the open web"), "The landing hero must communicate the open-web audience intelligence positioning.");
+assert(landing.includes("<AskPreview />") && homepageContent.includes("What themes are driving confusion or concern?"), "The landing hero must retain its conversational intelligence preview.");
+for (const capability of ["Ask naturally", "Search beyond social", "Spot what’s emerging", "Understand what it means"]) {
+  assert(homepageContent.includes(capability), `The landing capability grid is missing ${capability}.`);
 }
 assert(designSystem.includes("Insight → Theme → Supporting evidence → Full mention → Original source"), "Evidence provenance must be documented as a first-class product journey.");
 
