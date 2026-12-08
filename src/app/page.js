@@ -115,8 +115,9 @@ export default function Home() {
             <p className={styles.lead}>Ask a question in plain language. AskSocial finds the conversations, experiences and emerging narratives behind it—and shows you the evidence.</p>
             <div className={styles.actions}>
               <HomepageSignup className={`${styles.button} ${styles.primary}`}>Get started</HomepageSignup>
-              <ExampleLink className={`${styles.button} ${styles.outline}`} />
+              <ExampleLink className={`${styles.button} ${styles.outline}`} descriptionId="example-hint" />
             </div>
+            <p className={styles.exampleHint} id="example-hint">Choose a theme in the example panel to see its evidence.</p>
           </div>
           <AskPreview />
         </section>
@@ -164,7 +165,7 @@ export default function Home() {
         <section id="how" className={`${styles.container} ${styles.section}`} aria-labelledby="how-title">
           <div data-reveal>
             <p className={styles.eyebrow}>How it works</p>
-            <h2 id="how-title">From the open web to actionable intelligence.</h2>
+            <h2 id="how-title" className={styles.fullWidthHeading}>From the open web to actionable intelligence.</h2>
           </div>
           <ol className={styles.steps} data-reveal>
             {STEPS.map(([name, copy], index) => (
@@ -186,7 +187,7 @@ export default function Home() {
         <section className={`${styles.container} ${styles.section} ${styles.timeline}`} aria-labelledby="timeline-title">
           <div data-reveal>
             <p className={styles.eyebrow}>Historical · Current · Emerging</p>
-            <h2 id="timeline-title">Understand what persists. Explore what changes.</h2>
+            <h2 id="timeline-title" className={styles.fullWidthHeading}>Understand what persists. Explore what changes.</h2>
           </div>
           <div className={styles.timelineCard}>
             <SignalLine />

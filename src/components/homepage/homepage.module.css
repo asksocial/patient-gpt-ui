@@ -142,6 +142,7 @@
 .heroEyebrow::before { content: ""; flex: 0 0 8px; height: 8px; align-self: center; background: var(--status-dot); border-radius: 50%; }
 .hero p.lead { margin-top: 28px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.home p.exampleHint { margin-top: 10px; color: var(--text-2); font-size: 13px; }
 
 .ask {
   padding: 28px;
@@ -205,7 +206,7 @@
 .quotes figcaption span { padding: 1px 9px; border: 1px solid var(--ink-line); border-radius: var(--radius-pill); }
 
 .section { padding-block: var(--section-y); }
-.section h2 { max-width: 760px; }
+.section h2:not(.fullWidthHeading) { max-width: 760px; }
 .proof { padding-block: 28px; border-block: 1px solid var(--line); color: var(--text-2); }
 .proofRow, .proofRow ul { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px 40px; }
 .logoImage { display: inline-block; width: 86px; height: 24px; background: center / contain no-repeat; filter: grayscale(1); }

@@ -80,7 +80,7 @@ export function HomepageMotion() {
   return null;
 }
 
-export function ExampleLink({ className }) {
+export function ExampleLink({ className, descriptionId }) {
   function openExample(event) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const selectedTheme = document.querySelector("#example-answer button[aria-pressed='true']");
@@ -89,7 +89,11 @@ export function ExampleLink({ className }) {
     window.requestAnimationFrame(() => selectedTheme.focus({ preventScroll: true }));
   }
 
-  return <a href="#example-answer" className={className} onClick={openExample}>See an example answer</a>;
+  return (
+    <a href="#example-answer" className={className} onClick={openExample} aria-describedby={descriptionId}>
+      Try the interactive example
+    </a>
+  );
 }
 
 export function TypedText({ text }) {
