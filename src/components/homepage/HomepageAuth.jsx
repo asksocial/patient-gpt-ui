@@ -3,34 +3,24 @@
 import Link from "next/link";
 import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 
-export function HomepageAccountNav({ primary, signedInLabel = "Open workspace" }) {
+export function HomepageAccountNav({ primary }) {
   const { isSignedIn } = useAuth();
   return isSignedIn ? (
     <>
-      <Link href="/workspace" className={primary}>{signedInLabel}</Link>
+      <Link href="/workspace" className={primary}>Open Workspace</Link>
       <UserButton />
     </>
   ) : (
     <>
-      <HomepageLogin>Log in</HomepageLogin>
+      <SignInButton mode="modal"><button type="button">Log in</button></SignInButton>
       <SignUpButton mode="modal"><button type="button" className={primary}>Sign up</button></SignUpButton>
     </>
   );
 }
 
-export function HomepageLogin({ children }) {
+export function HomepageSignup({ children, className }) {
   const { isSignedIn } = useAuth();
-  return isSignedIn ? <Link href="/workspace">Open workspace</Link> : (
-    <SignInButton mode="modal"><button type="button">{children}</button></SignInButton>
-  );
-}
-
-export function HomepageSignup({ children, className, workspaceLabel, hideWhenSignedIn = false }) {
-  const { isSignedIn } = useAuth();
-  if (isSignedIn) {
-    if (hideWhenSignedIn) return null;
-    return <Link href="/workspace" className={className}>{workspaceLabel} <span aria-hidden="true">→</span></Link>;
-  }
+  if (isSignedIn) return null;
   return (
     <SignUpButton mode="modal">
       <button type="button" className={className}>{children} <span aria-hidden="true">→</span></button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AskPreview from "../components/homepage/AskPreview";
-import { HomepageAccountNav, HomepageLogin, HomepageSignup } from "../components/homepage/HomepageAuth";
+import DemoRequest, { DemoRequestButton } from "../components/homepage/DemoRequest";
+import { HomepageAccountNav, HomepageSignup } from "../components/homepage/HomepageAuth";
 import { ExampleLink, HomepageMotion, TypedText } from "../components/homepage/HomepageMotion";
 import { APPROVED_CUSTOMER_LOGOS, EXAMPLE_QUERY, FEATURES, FLOW, HORIZONS, STEPS } from "../components/homepage/content";
 import styles from "../components/homepage/homepage.module.css";
@@ -92,7 +93,7 @@ function SignalLine() {
 
 export default function Home() {
   return (
-    <div id="asksocial-home" className={styles.home}>
+    <DemoRequest>
       <HomepageMotion />
       <a href="#main-content" className={styles.skip}>Skip to content</a>
       <header className={`${styles.container} ${styles.nav}`}>
@@ -113,7 +114,7 @@ export default function Home() {
             <h1 id="home-title">Understand what people are really saying—<em>and why it matters.</em></h1>
             <p className={styles.lead}>Ask a question in plain language. AskSocial finds the conversations, experiences and emerging narratives behind it—and shows you the evidence.</p>
             <div className={styles.actions}>
-              <HomepageSignup className={`${styles.button} ${styles.primary}`} hideWhenSignedIn>Get started</HomepageSignup>
+              <HomepageSignup className={`${styles.button} ${styles.primary}`}>Get started</HomepageSignup>
               <ExampleLink className={`${styles.button} ${styles.outline}`} />
             </div>
           </div>
@@ -178,7 +179,7 @@ export default function Home() {
               <h3>Already have research or social listening reports?</h3>
               <p>Bring them with you. AskSocial works your existing intelligence in alongside open-web evidence.</p>
             </div>
-            <HomepageSignup className={`${styles.button} ${styles.outline} ${styles.importButton}`} workspaceLabel="Open workspace">Learn about imports</HomepageSignup>
+            <DemoRequestButton className={`${styles.button} ${styles.outline} ${styles.importButton}`} />
           </aside>
         </section>
 
@@ -207,7 +208,7 @@ export default function Home() {
               <h2 id="cta-title" className={styles.bandHeading}>Ask the internet.<br /><em>Understand the people behind it.</em></h2>
               <p className={styles.lead}>Turn fragmented online conversation into evidence-backed answers your team can act on.</p>
             </div>
-            <HomepageSignup className={`${styles.button} ${styles.creamButton}`} workspaceLabel="Open workspace">Create your account</HomepageSignup>
+            <DemoRequestButton className={`${styles.button} ${styles.creamButton}`} />
           </div>
         </section>
       </main>
@@ -220,11 +221,11 @@ export default function Home() {
           <nav aria-label="Product">
             <h2>Product</h2>
             {productLinks.map(([name, href]) => <a key={href} href={href}>{name}</a>)}
-            <HomepageLogin>Log in</HomepageLogin>
+            <DemoRequestButton arrow={false} />
           </nav>
         </div>
         <div className={`${styles.container} ${styles.copyright}`}>© {new Date().getUTCFullYear()} AskSocial</div>
       </footer>
-    </div>
+    </DemoRequest>
   );
 }

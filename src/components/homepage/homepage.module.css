@@ -363,3 +363,43 @@
   .home [data-reveal-state="waiting"] { opacity: 1; transform: none; }
   .home [data-caret] { display: none; }
 }
+
+.demoDialog {
+  position: fixed;
+  inset: 0;
+  width: min(100% - 32px, 480px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(20px, 5vw, 32px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+}
+
+.demoDialog::backdrop { background: color-mix(in srgb, var(--ink-deep) 65%, transparent); }
+.home .demoDialog h2 { padding-inline-end: 44px; margin-bottom: 10px; font-size: clamp(32px, 5vw, 42px); }
+.demoDialog p { color: var(--text-2); }
+.demoClose { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; }
+.demoClose:not(:disabled):hover { background: var(--paper-2); }
+.demoForm { display: grid; gap: 12px; margin-top: 18px; }
+.demoForm label { display: grid; gap: 4px; font-weight: 600; }
+.demoForm label span { display: inline; color: var(--text-2); font-weight: 400; }
+.demoForm :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--outline-line);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text);
+  font: 400 16px/1.5 var(--font-body);
+}
+.demoForm textarea { resize: vertical; }
+.demoForm :is(input, textarea):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.demoDialog .button { width: 100%; margin-top: 8px; }
+.demoDialog button:disabled { cursor: wait; opacity: .67; }
+.demoError { color: var(--backlash-fg); }
+.demoError a { display: inline-flex; align-items: center; min-height: 44px; color: var(--brand); text-decoration: underline; }

@@ -17,6 +17,7 @@ export default clerkMiddleware(async (auth, req) => {
   const path = req.nextUrl.pathname;
   // Monitoring authenticates its scheduler bearer secret in the route handler.
   if (path === "/api/cron/monitoring") return;
+  if (path === "/api/demo-request") return;
   if (!isPublicRoute(req)) await auth.protect();
 
   // Clerk handles the hosted credential flow and account access recovery.
