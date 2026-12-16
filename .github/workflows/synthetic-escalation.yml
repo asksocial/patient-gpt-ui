@@ -1,0 +1,13 @@
+name: Synthetic escalation check
+on: workflow_dispatch
+permissions: {}
+jobs:
+  synthetic-failure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Emit synthetic failure
+        shell: bash
+        run: |
+          printf '%s\n' 'Synthetic failure for notification verification.'
+          exit 1
