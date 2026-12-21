@@ -163,3 +163,26 @@
 [data-as-ui] .ask-topbar-workspace select { padding-inline: 32px 40px !important; }
 .as-workspace-dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; background: var(--as-primary); border-radius: var(--as-radius-pill); pointer-events: none; z-index: 1; }
 [data-as-ui] [data-save-status] { font-size: 12px; }
+
+/* Compact question-mark controls keep tooltip text and keyboard access intact. */
+.as-help-trigger, [data-as-ui] button.as-help-trigger, [data-as-ui] .as-button.as-help-trigger[data-variant] {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 18px; width: 18px !important; min-width: 18px !important; max-width: 18px;
+  height: 18px !important; min-height: 18px !important; padding: 0 !important;
+  border-radius: 50% !important; font-size: 11px; line-height: 1 !important;
+}
+.as-help-trigger::after { content: ""; position: absolute; inset: -4px; }
+.as-help-trigger .asksocial-action-content { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+/* Keep PV headers readable and scroll the table rather than splitting words. */
+[data-as-ui] table.pv-review-queue-table { min-width: 2100px; table-layout: auto; }
+[data-as-ui] .pv-review-queue-table :is(th, td) { overflow-wrap: normal; word-break: normal; hyphens: none; }
+[data-as-ui] .pv-review-queue-table th { white-space: nowrap; }
+[data-as-ui] .pv-review-queue-table th > div { flex-wrap: nowrap; }
+[data-as-ui] .pv-review-queue-table th .as-button:not(.as-help-trigger) { min-width: max-content; white-space: nowrap; }
+[data-as-ui] .pv-review-queue-table td:nth-child(5) { min-width: 300px; }
+[data-as-ui] .pv-review-queue-table td:last-child { overflow-wrap: anywhere; min-width: 140px; }
+/* Four pixels of inset around each lifecycle card's content. */
+:root [data-as-ui] .pv-compliance-v2 .as-inset.pv-lifecycle-card {
+  padding: 4px; border: 1px solid var(--as-primary) !important; background: var(--as-card) !important;
+}
+[data-as-ui] .pv-compliance-v2 .pv-lifecycle-card > .as-button { padding: 0 !important; }

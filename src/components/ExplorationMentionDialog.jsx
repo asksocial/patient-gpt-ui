@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import ActionButton from "./ui/ActionButton";
 
-export default function ExplorationMentionDialog({ mention, theme, onClose }) {
+export default function ExplorationMentionDialog({ mention, theme, onClose, kind = "theme" }) {
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const titleId = useId();
@@ -19,7 +19,7 @@ export default function ExplorationMentionDialog({ mention, theme, onClose }) {
     closeRef.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
-      document.body.style.overflow = previousOverflow;
+      if (previousOverflow !== "hidden") document.body.style.overflow = previousOverflow;
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
@@ -43,7 +43,7 @@ export default function ExplorationMentionDialog({ mention, theme, onClose }) {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-[var(--as-text)]">Full mention</p>
-              <span className="rounded-full border border-[var(--as-field-border)] bg-[var(--as-tint)] px-3 py-1 text-xs font-semibold text-[var(--as-text)]">Theme evidence</span>
+              <span className="rounded-full border border-[var(--as-field-border)] bg-[var(--as-tint)] px-3 py-1 text-xs font-semibold text-[var(--as-text)]">{kind === "source" ? "Source post" : "Theme evidence"}</span>
             </div>
             <h2 id={titleId} className="mt-2 text-xl font-semibold text-[var(--as-text)]">{theme}</h2>
           </div>
@@ -52,7 +52,7 @@ export default function ExplorationMentionDialog({ mention, theme, onClose }) {
         <blockquote className="mt-6 whitespace-pre-wrap break-words border-l-2 border-[var(--as-field-border)] pl-4 text-sm leading-7 text-[var(--as-text)]">{mention.text}</blockquote>
         {/^https?:\/\//i.test(mention.url || "") ? <a href={mention.url} target="_blank" rel="noreferrer" className="mt-4 inline-block rounded-xl border border-[var(--as-field-border)] bg-[var(--as-tint)] px-4 py-3 text-sm font-semibold text-[var(--as-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11766b]">Open original source ↗</a> : <p className="mt-4 text-sm text-[var(--as-text)]">Original source URL is not available in the retained record.</p>}
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-          {[['Source', mention.platform], ['Market', mention.countries]].map(([label, value]) => <div key={label} className="rounded-2xl border border-[var(--as-field-border)] bg-[var(--as-tint)] p-5"><dt className="text-xs font-medium text-[var(--as-text)]">{label}</dt><dd className="mt-2 break-words text-base font-semibold text-[var(--as-text)]">{value || "Not recorded"}</dd></div>)}
+          {[['Source', mention.platform], ['Market', mention.countries], ...(kind === 'source' ? [['Language', mention.language], ['Original post date', mention.publishedAt], ['Author or account', mention.author]] : [])].map(([label, value]) => <div key={label} className="rounded-2xl border border-[var(--as-field-border)] bg-[var(--as-tint)] p-5"><dt className="text-xs font-medium text-[var(--as-text)]">{label}</dt><dd className="mt-2 break-words text-base font-semibold text-[var(--as-text)]">{value || "Not recorded"}</dd></div>)}
         </dl>
       </div>
     </dialog>

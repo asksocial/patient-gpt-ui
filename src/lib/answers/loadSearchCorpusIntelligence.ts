@@ -147,7 +147,7 @@ export function loadAudienceConversationPosts(therapeuticArea: string, findings:
   return { total: matching.length, page, pages, pageSize, items: matching.slice((page - 1) * pageSize, page * pageSize).map(record => {
     const fields = record.rawMetadata?.fields || {};
     const url = String(fields.URL || "");
-    return { id: record.findingId || record.id || "", text: [fields.Title, fields["Opening Text"], fields["Hit Sentence"]].filter(Boolean).map(String).filter((text, index, all) => all.indexOf(text) === index).join("\n\n") || record.summary || "Source text unavailable.",
+    return { id: record.findingId || record.id || "", title: String(fields.Title || ""), language: String(fields.Language || ""), publishedAt: String(fields.Date || fields["Alternate Date Format"] || ""), author: String(fields.Influencer || fields.Author || ""), text: [fields.Title, fields["Opening Text"], fields["Hit Sentence"]].filter(Boolean).map(String).filter((text, index, all) => all.indexOf(text) === index).join("\n\n") || record.summary || "Source text unavailable.",
       url: /^https?:\/\//i.test(url) ? url : undefined,
       country: String(fields.Country || ""), platform: String(fields["Source Type"] || ""),
       audience: record.audienceClassification!.audience, conversationType: record.audienceClassification!.contentSegment };

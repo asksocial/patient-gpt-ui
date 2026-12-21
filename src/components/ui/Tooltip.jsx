@@ -52,6 +52,7 @@ export default function Tooltip({
 
   const describedChild = isValidElement(children)
     ? cloneElement(children, {
+        className: [children.props?.className, children.props?.children === "?" ? "as-help-trigger" : ""].filter(Boolean).join(" "),
         "aria-describedby": [children.props?.["aria-describedby"], tooltipId].filter(Boolean).join(" "),
       })
     : children;

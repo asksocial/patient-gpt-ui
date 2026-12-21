@@ -32,7 +32,7 @@
 .conversationLink { color: var(--as-primary); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; background: transparent; border: 0; padding: 2px 0; }
 .conversationLink:hover { color: var(--as-primary-hover); }
 .conversationLink:focus-visible, .pagination button:focus-visible { outline: 2px solid var(--as-primary); outline-offset: 3px; }
-.evidenceDialog { width: min(800px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--as-field-border); border-radius: var(--as-radius-card); background: var(--as-card); color: var(--as-text); box-shadow: var(--as-shadow-modal); overflow: hidden; }
+.evidenceDialog { position: fixed; inset: 0; margin: auto; width: min(800px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--as-field-border); border-radius: var(--as-radius-card); background: var(--as-card); color: var(--as-text); box-shadow: var(--as-shadow-modal); overflow: hidden; }
 .evidenceDialog[open] { display: flex; flex-direction: column; }
 .evidenceDialog::backdrop { background: color-mix(in srgb,var(--as-text) 45%,transparent); }
 .evidenceHeading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px; border-bottom: 1px solid var(--as-field-border); background: var(--as-field); flex-shrink: 0; overflow-wrap: anywhere; }
@@ -50,7 +50,12 @@
 }
 .evidence > p { margin: 12px 0; font-size: 14px; }
 .postList { list-style: none; margin: 16px 0; padding: 0; }
-.postList li { padding: 16px 0; border-top: 1px solid var(--as-field-border); }
+.postList li { padding: 4px; border: 1px solid transparent; border-top-color: var(--as-field-border); border-radius: var(--as-radius-control); transition: background-color 150ms ease, border-color 150ms ease; }
+.postList li:hover, .postList li:focus-within { background: var(--as-tint); border-color: var(--as-primary); }
+.postOpen { display: block; width: 100%; border: 0; padding: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.postOpen:focus-visible { outline: 2px solid var(--as-primary); outline-offset: -2px; border-radius: var(--as-radius-control); }
+.postList li > .conversationLink { display: inline-block; margin: 0 12px 12px; }
+.postOpenHint { display: block; margin-top: 8px; color: var(--as-primary); font-size: 12px; font-weight: 600; }
 .postMeta { color: var(--as-muted); font-size: 12px; }
 .postText { white-space: pre-wrap; line-height: 1.65; margin: 8px 0; }
 .pagination { display: flex; gap: 16px; margin-top: 16px; }

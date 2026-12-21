@@ -447,7 +447,7 @@ function Overview({ metrics, statusCounts, onSelectLifecycle, onNavigate }) {
       <Metric label="Nil returns" value={metrics.nilReturns ?? 0} detail="Screened with zero potential records" tooltip="Completed screening runs that found no content requiring PV review. Nil returns document that the scheduled screening still occurred." />
       <Metric label="Reconciliation" value={`${metrics.reconciliationCompletion ?? 100}%`} detail="Objective: zero unexplained records" tooltip="The percentage of PV records accounted for through reconciliation. The operational objective is no unexplained difference between detected, reviewed, transferred, and acknowledged records." />
     </div>
-    <Card title="PV record lifecycle" subtitle="Content never disappears when it is closed as not reportable.">
+    <Card title="PV Record Lifecycle" subtitle="Content never disappears when it is closed as not reportable.">
       <div className="grid gap-2 sm:grid-cols-4 lg:grid-cols-7">{["new", "in_review", "not_relevant", "ready_for_transfer", "transferred", "acknowledged", "reconciled"].map((status, index) => <div key={status} className="as-inset pv-lifecycle-card relative rounded-xl border border-white/10 bg-black/30 transition-colors hover:border-cyan-300/25 hover:bg-cyan-300/[0.04] focus-within:border-cyan-300/30"><ActionButton type="button" onClick={() => onSelectLifecycle(status)} aria-label={`View ${statusCounts[status] || 0} ${label(status)} PV mentions`} className="block w-full cursor-pointer rounded-xl p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"><span className="pr-6 text-xs text-white/65">{label(status)}</span><p className="mt-2 text-xl font-semibold text-white">{statusCounts[status] || 0}</p>{index < 6 ? <p className="mt-1 text-[10px] text-cyan-200/35">View mentions →</p> : <p className="mt-1 text-[10px] text-cyan-200/35">View mentions</p>}</ActionButton><div className="absolute right-3 top-3"><Tooltip content={PV_LIFECYCLE_TOOLTIPS[status]} delay={200} side="bottom" align="start"><ActionButton type="button" aria-label={`About ${label(status)}: ${PV_LIFECYCLE_TOOLTIPS[status]}`} className="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-white/20 text-[10px] text-white/50 transition-colors hover:text-white focus:outline-none focus-visible:text-white focus-visible:ring-2 focus-visible:ring-cyan-400/60">?</ActionButton></Tooltip></div></div>)}</div>
     </Card>
   </div>;
@@ -731,7 +731,7 @@ function ReviewQueue({ therapeuticArea, workspaceId, workspaces, onRefreshWorksp
     <Card title="Potential AE/ADR review queue" subtitle="Only product-linked records with an adverse-experience signal appear here. Broader health experiences and special situations remain available in Health Experience Detection. Click any mention to view the full source text.">
       {pendingRecords.length ? <>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1900px] text-left text-xs">
+          <table className="pv-review-queue-table w-full min-w-[1900px] text-left text-xs">
             <thead className="border-b border-white/10 text-white/35">
               <tr>
                 <th className="px-3 py-3">
