@@ -185,4 +185,4 @@
 :root [data-as-ui] .pv-compliance-v2 .as-inset.pv-lifecycle-card {
   padding: 4px; border: 1px solid var(--as-primary) !important; background: var(--as-card) !important;
 }
-[data-as-ui] .pv-compliance-v2 .pv-lifecycle-card > .as-button { padding: 0 !important; }
+[data-as-ui] .pv-compliance-v2 .pv-lifecycle-card > .as-button { padding: 0 !important; overflow-wrap: normal; word-break: normal; }
