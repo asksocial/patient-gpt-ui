@@ -1,0 +1,46 @@
+# Gate 2D-C staging readiness
+
+**Preparation complete. Hosted staging and branch push remain blocked.** Gate 2D-B synthetic validation passed again. Actual external spending was **$0**.
+
+## Verified source and isolation
+
+- Retention branch `codex/corpus-acquisition-retention` at `f9073db09448315b54535d5997b259c0793990e4` in the designated retention worktree. Prior reports were present as untracked files and preserved. No tracked application or migration changes were made.
+- Read-only GitHub ref query confirmed `asksocial/patient-gpt-ui` and the remote retention branch at `bba3de2b9bbc46fe324cdfda031a3b3ef62dbecf`, behind local Gate 2D-B. Main is `10b6f17fddab2cd719ea17c01cf5095c67dcb151`. Evidence ref `codex/evidence-integrity-gate2c-20261205` is `87920e26ac5e366f207ad9e658ecf0869f2fa335`. No refs were synchronized.
+- The retained tip and its two outgoing application commits contain no GitHub workflow files, Vercel configuration files, Supabase CLI configuration, or submodules. GitHub lists one workflow on the default branch, Synthetic escalation check, whose source declares only `workflow_dispatch`. The repository Webhooks list is empty. Installed GitHub Apps lists Claude and Vercel. GitHub requires account-owner reauthentication to expose their installation configuration. Installed app subscriptions and external automation remain unverified.
+- The Evidence Preview settings on the same Vercel project have named branch-scoped database, identity and operational service bindings. Its exact database and issuer behind those settings remain unverified. Protect the active worktree, preview bundle, migration history, variables, jobs and test resources. The current Corpus tests exercise the retained branch baseline only.
+
+## Read-only push trigger audit
+
+| Surface | Observed | Action before push |
+| --- | --- | --- |
+| GitHub Actions and repo webhooks | One manual workflow on main. No workflows in this branch range. No repository webhooks listed. The repository is under the `asksocial` user account. | No Actions or repository webhook change identified. Recheck Actions and the outgoing tree before push. |
+| Installed apps | Claude and Vercel have repository installations. Installation scope and app-side push handlers were behind GitHub's owner reauthentication. A push event can reach a GitHub App independently of the repository webhook list. | Confirm the installations have no side-effecting handler for `refs/heads/codex/corpus-acquisition-retention`, including indirect dispatch, profiles on other accounts, and external jobs. Validate the existing observer without editing it. If an owner identifies a side-effecting listener, request an exact-ref skip at its receiver. |
+| Vercel | Git settings show no connected repository and no web-configured Deploy Hooks on `patient-gpt-ui`, `asksocial-evidence-alerts`, `asksocial-read-only-acceptance`, or `asksocial-strategic-intelligence-staging` in the inspected team. The production deployment exists with automatic domain assignment paused. | Keep Git disconnected and preserve the current Production deployment, firewall and observer. No Vercel setting change is currently indicated. If a connected project is found, approve an exact-branch Git deployment guard before pushing. |
+| Supabase | The production, existing QA preview, and strategic staging projects show GitHub **No repository connected**. Strategic staging has no preview branches. No outgoing workflow or CLI manifest supplies a separate migration path. | No native trigger exclusion identified. Recheck repository linkage, external CLIs and webhooks. If there is an external pipeline with write access, require an exact-ref skip before it creates a branch, builds, or accesses a database. |
+
+If a connected Vercel project is later identified, the proposed configuration is `git.deploymentEnabled["codex/corpus-acquisition-retention"]=false` in that branch's own `vercel.json`, without a wildcard or project-wide disable. Use `refs/heads/codex/corpus-acquisition-retention` for receiver-side guards. The documented Vercel setting governs Git deployments, so any receiver that explicitly invokes Deploy Hooks needs its own exact-ref exclusion. This audit did not approve enabling any integration or touching changes already in place. [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration) · [GitHub push event payload](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push) · [Supabase deployment and branching](https://supabase.com/docs/guides/deployment)
+
+## Consolidated readiness matrix
+
+| Area | Verified | Disposition |
+| --- | --- | --- |
+| Baseline and migration replay | Validated source, two new matching local builds, 40 reviewed baseline migrations and the ordered seven-migration tail | Ready as a retained synthetic reference |
+| GitHub push | Remote and refs confirmed. Visible projects disconnected, Actions manual only and no repo webhooks. Installed app event handling incomplete. | **Blocked** pending app/observer verification and separate push approval |
+| Vercel target | SSO protection and unused Pro custom slot, shared Preview credential scopes observed | **Conditional** on separate custom target, clean effective variables, no inheritance/integrations, protection and approved deployment |
+| Supabase | Candidate `asksocial-strategic-intelligence-staging` on 17.12, provisioning present, canonical ledger and Corpus schema absent, no visible preview branches. Credentialless REST endpoint returned 401 and did not disclose a version. | **Blocked** pending clean isolated target, recovery and migration validation |
+| Provisioning and tenant control | Candidate effective service provisioning reads and denied direct mutations. Owner-based RPC confirmed. | **Blocked** pending tracked runtime provisioning, actual hosted PostgREST version, bounded `40001` behavior, exact grant/role and tenant tests |
+| Clerk | Intended Development instance identified from inventory. Exact safe issuer and ownership unverified. | **Blocked** pending isolation and stage-only bindings and claim tests |
+| Provider and activation | Server-only credential variable, default-off acquisition, held synthetic approval path and no external deletion in approved scope | **Blocked** pending later credential and provider billing/ownership evidence, Legal/Privacy/Security/PV acceptance and explicit live authorization |
+| Evidence and PV | Retained baseline coexistence passed. Historical QA PV audit drift and ODCS incompatibility remain separately governed. | Active Evidence compatibility **unverified**. Shared release blocked on PV governance and complete active Evidence manifest where integration is proposed. |
+
+## Regression evidence
+
+- Two independent fresh PostgreSQL 17.12 and PostgREST 16.6 loopback profiles passed the existing Corpus database suite. Results covered authorization and workspace separation, lease fencing and replay, concurrent budgets, settlement, ambiguous recovery, revision expiry, frozen reads, immutable audit and release fencing, and staged GLP-1 decisions. Schema SHA-256 matched the Gate 2D-B result `a3fa0e814f99ce4721ab9c692323a56dfa4174b589489a6de64ead30a514a29f`. Reddit frame and manifest matched the pinned results in [Gate 2D-B](corpus-acquisition-gate-2d-b.md).
+- The Reddit pilot, generic acquisition and Corpus foundation local unit commands passed. Current database replays included retained catalog/data coexistence checks. The standalone Evidence callback and broader PV results are carried forward from the existing Gate 2D-B and Gate 1A reports. They were not rerun separately here. No active Evidence branch or hosted HTTP behavior was tested.
+- Full application build remains gated on tracked provisioning integration. Historical PV legacy writer compatibility, destructive QA grants and the conflicting ODCS expectation need a separate owner decision. The [migration plan](corpus-acquisition-hosted-migration-plan.md) lists exact blockers including the historical snapshot, role/ACL drift, ledger, and retry behavior.
+
+## Decision and sequence
+
+First close the read-only Git observer and target ownership gaps. Request a separate configuration approval only if a listener needs an exact-branch safeguard. In parallel, confirm an isolated Supabase quote, designated Clerk Development issuer and scoped provisioning integration. Approve new isolated resources and migration execution individually. Next verify protected Vercel bindings and the disabled build, and request a separately authorized deployment only once the preconditions pass. Request provider credential or activation authorization only at a later gate.
+
+Use the existing included Vercel custom slot with an independent Supabase and Clerk environment if all isolation checks pass. Use a new protected Vercel project if they do not. Estimated added Vercel subscription is $0 on the same Pro team within current allocations, plus usage. An eligible free Supabase project may cost $0. A paid Micro project is about $10 per month gross plus any base subscription, recovery and usage costs. No hosted changes or external spending were authorized for this review. [Staging architecture and cost sources](corpus-acquisition-staging-architecture.md) · [Exact operator actions](corpus-acquisition-staging-operator-guide.md)
