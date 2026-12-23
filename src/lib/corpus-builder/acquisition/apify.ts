@@ -2,7 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 
 import {
   positiveInteger, providerDate, ProviderFailure, validProviderId, validateAcquisitionInput,
-  type AcquisitionProvider, type ProviderRun,
+  type AcquisitionInput, type AcquisitionProvider, type ProviderRun,
 } from "./provider";
 
 const NORMALIZATION_VERSION = "apify-row-v1";
@@ -11,10 +11,10 @@ export type ApifyTransport = (request: {
   method: "GET" | "POST";
   path: string;
   query?: Record<string, string>;
-  body?: Record<string, string | number>;
+  body?: Record<string, unknown>;
 }) => Promise<{ status: number; headers: Record<string, string | undefined>; body: unknown }>;
 
-export type ApifyMapping = {
+type ApifySharedMapping = {
   ref: string;
   version: number;
   actorId: string;
@@ -25,6 +25,9 @@ export type ApifyMapping = {
   sourcePolicyRef: string;
   retentionPolicyRef: string;
   timeoutSeconds: number;
+};
+
+export type ApifyMapping = ApifySharedMapping & {
   fields: { query: string; start: string; end: string; maxRows: string; correlation: string };
   output: {
     id: string; content: string; published?: string; collected?: string; url?: string;
@@ -33,6 +36,20 @@ export type ApifyMapping = {
   permittedUrlHosts: string[];
   retainAuthor: boolean;
   authorKeyVersion?: string;
+};
+
+export type ApifySourceProfile = {
+  normalizationVersion: string;
+  policy: Readonly<Record<string, unknown>>;
+  memoryMb: number;
+  fields: readonly string[];
+  input(input: AcquisitionInput): Record<string, unknown>;
+  validateBuild(build: Record<string, unknown>): void;
+  validatePricing(actor: Record<string, unknown>): void;
+  validateAccount(account: Record<string, unknown>): void;
+  settleCost(run: Record<string, unknown>): number | null;
+  expiresAt(run: Record<string, unknown>): string;
+  normalize: AcquisitionProvider["normalize"];
 };
 
 function object(value: unknown): Record<string, unknown> {
@@ -71,7 +88,7 @@ function headerNumber(headers: Record<string, string | undefined>, name: string)
   return positiveInteger(Number(value), 1000000);
 }
 
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") {
     return `{${Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
@@ -84,35 +101,53 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
   transport: ApifyTransport;
   approvedActors: ReadonlySet<string>;
   authorKey?: string;
-}): AcquisitionProvider {
+}): AcquisitionProvider;
+export function createApifyProvider(configuration: ApifySharedMapping, deps: {
+  transport: ApifyTransport;
+  approvedActors: ReadonlySet<string>;
+}, profile: ApifySourceProfile): AcquisitionProvider;
+export function createApifyProvider(configuration: ApifySharedMapping & Partial<ApifyMapping>, deps: {
+  transport: ApifyTransport;
+  approvedActors: ReadonlySet<string>;
+  authorKey?: string;
+}, profile?: ApifySourceProfile): AcquisitionProvider {
   const map = structuredClone(configuration);
   const authorKey = deps.authorKey;
-  const inputKeys = Object.values(map.fields);
+  const fields = map.fields;
+  const output = map.output;
+  const inputKeys = Object.values(fields ?? {});
+  const hosts = map.permittedUrlHosts ?? [];
   const fieldName = /^[A-Za-z_][A-Za-z0-9_]{0,79}$/;
   if (!validProviderId(map.actorId) || !validProviderId(map.buildId) || !/^\d+\.\d+\.\d+$/.test(map.build) ||
     (map.exclusiveDatasetAccountId !== undefined && !validProviderId(map.exclusiveDatasetAccountId)) ||
     !deps.approvedActors.has(map.actorId) || !/^[a-zA-Z0-9_.:-]{1,100}$/.test(map.ref) ||
     !/^[a-z0-9_]{1,32}$/.test(map.platform) || !map.sourcePolicyRef || !map.retentionPolicyRef ||
-    (map.retainAuthor && (!map.output.author || !map.authorKeyVersion || Buffer.byteLength(authorKey ?? "") < 32)) ||
-    map.permittedUrlHosts.some(host => !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(host)) ||
-    new Set(inputKeys).size !== 5 || [...inputKeys, ...Object.values(map.output)].some(
+    (!profile && (!fields || !output || new Set(inputKeys).size !== 5)) ||
+    (map.retainAuthor && (!output?.author || !map.authorKeyVersion || Buffer.byteLength(authorKey ?? "") < 32)) ||
+    hosts.some(host => !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/.test(host)) ||
+    [...inputKeys, ...Object.values(output ?? {}), ...(profile?.fields ?? [])].some(
       key => !fieldName.test(key) || ["__proto__", "constructor", "prototype"].includes(key))) {
     throw new ProviderFailure("permanent");
   }
   positiveInteger(map.version, 99999, 1);
   positiveInteger(map.timeoutSeconds, 3600, 1);
+  const normalizationVersion = profile?.normalizationVersion ?? NORMALIZATION_VERSION;
   const approval = Object.freeze({
     provider: "apify", ref: `${map.ref}:v${map.version}`,
-    normalizationVersion: NORMALIZATION_VERSION,
-    fingerprint: createHash("sha256").update(canonical({ map, normalizationVersion: NORMALIZATION_VERSION })).digest("hex"),
+    normalizationVersion,
+    fingerprint: createHash("sha256").update(canonical({
+      map, normalizationVersion,
+      ...(profile ? { policy: profile.policy, memoryMb: profile.memoryMb, fields: profile.fields } : {}),
+    })).digest("hex"),
     platform: map.platform, sourcePolicyRef: map.sourcePolicyRef, retentionPolicyRef: map.retentionPolicyRef,
+    ...(profile && map.exclusiveDatasetAccountId ? { datasetAccountId: map.exclusiveDatasetAccountId } : {}),
   });
-  const pageFields = [...new Set([
-    map.output.id, map.output.content, map.output.published, map.output.collected, map.output.engagement,
-    map.permittedUrlHosts.length ? map.output.url : undefined, map.retainAuthor ? map.output.author : undefined,
-  ].filter((key): key is string => key !== undefined))].join(",");
+  const pageFields = [...new Set((profile?.fields ?? [
+    output?.id, output?.content, output?.published, output?.collected, output?.engagement,
+    hosts.length ? output?.url : undefined, map.retainAuthor ? output?.author : undefined,
+  ]).filter((key): key is string => key !== undefined))].join(",");
 
-  async function request(input: Parameters<ApifyTransport>[0], historicalInputMissing = false) {
+  async function request(input: Parameters<ApifyTransport>[0], missing?: "historical" | "dataset") {
     let response: Awaited<ReturnType<ApifyTransport>>;
     try {
       response = await deps.transport(input);
@@ -126,7 +161,8 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
       throw new ProviderFailure("rate_limit", Number.isFinite(seconds) ? Math.max(0, Math.min(3600, seconds)) : 0);
     }
     if (response.status === 408 || response.status >= 500) throw new ProviderFailure("temporary");
-    if (response.status === 404 && historicalInputMissing) return null;
+    if (response.status === 404 && missing === "historical") return null;
+    if (response.status === 404 && missing === "dataset") throw new ProviderFailure("dataset_unavailable");
     if (response.status < 200 || response.status >= 300) throw new ProviderFailure("permanent");
     return response;
   }
@@ -141,7 +177,7 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
   }
 
   async function dataset(datasetId: string) {
-    const result = await request({ method: "GET", path: `/v2/datasets/${identifier(datasetId)}` });
+    const result = await request({ method: "GET", path: `/v2/datasets/${identifier(datasetId)}` }, profile ? "dataset" : undefined);
     const data = object(object(result?.body).data);
     if (data.id !== datasetId) throw new ProviderFailure("schema");
     return data;
@@ -150,6 +186,17 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
   const accountId = map.exclusiveDatasetAccountId;
   return {
     approval,
+    recoveryMode: profile ? "manual" : undefined,
+    requiresDatasetExpiry: Boolean(profile),
+    preflight: profile ? async input => {
+      profile.input(input);
+      const result = await request({ method: "GET", path: `/v2/actor-builds/${map.buildId}` });
+      profile.validateBuild(object(object(result?.body).data));
+      const actor = await request({ method: "GET", path: `/v2/acts/${map.actorId}` });
+      profile.validatePricing(object(object(actor?.body).data));
+      const account = await request({ method: "GET", path: "/v2/users/me" });
+      profile.validateAccount(object(object(account?.body).data));
+    } : undefined,
     inspectExclusiveDataset: accountId ? async (datasetId, runId) => {
       const data = await dataset(datasetId);
       if (data.userId !== accountId || data.actId !== map.actorId || data.actRunId !== runId ||
@@ -166,11 +213,12 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
         query: {
           build: map.build, waitForFinish: "0", restartOnError: "false",
           forcePermissionLevel: "LIMITED_PERMISSIONS", timeout: String(map.timeoutSeconds),
-          maxTotalChargeUsd: (input.cents / 100).toFixed(2), maxItems: String(input.maxRows),
+          maxTotalChargeUsd: (input.cents / 100).toFixed(2),
+          ...(profile ? { memory: String(profile.memoryMb) } : { maxItems: String(input.maxRows) }),
         },
-        body: {
-          [map.fields.query]: input.query, [map.fields.start]: input.start, [map.fields.end]: input.end,
-          [map.fields.maxRows]: input.maxRows, [map.fields.correlation]: input.correlationId,
+        body: profile ? profile.input(input) : {
+          [fields!.query]: input.query, [fields!.start]: input.start, [fields!.end]: input.end,
+          [fields!.maxRows]: input.maxRows, [fields!.correlation]: input.correlationId,
         },
       });
       const started = object(object(result?.body).data);
@@ -179,6 +227,7 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
     },
     async reconcile(input, submittedAt) {
       validateAcquisitionInput(input);
+      if (profile || !fields) return null;
       const since = Date.parse(providerDate(submittedAt)) - 5000;
       const response = await request({ method: "GET", path: `/v2/acts/${map.actorId}/runs`, query: { desc: "1", limit: "4" } });
       const items = object(object(response?.body).data).items;
@@ -195,12 +244,12 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
         if (run.buildId !== map.buildId) continue;
         const original = await request({
           method: "GET", path: `/v2/key-value-stores/${identifier(run.defaultKeyValueStoreId)}/records/INPUT`,
-        }, true);
+        }, "historical");
         if (!original) continue;
         const body = object(original.body);
-        if (field(body, map.fields.correlation) === input.correlationId &&
-          field(body, map.fields.query) === input.query && field(body, map.fields.start) === input.start &&
-          field(body, map.fields.end) === input.end && field(body, map.fields.maxRows) === input.maxRows) matches.push(id);
+        if (field(body, fields.correlation) === input.correlationId &&
+          field(body, fields.query) === input.query && field(body, fields.start) === input.start &&
+          field(body, fields.end) === input.end && field(body, fields.maxRows) === input.maxRows) matches.push(id);
       }
       if (matches.length > 1) throw new ProviderFailure("schema");
       return matches[0] ?? null;
@@ -218,7 +267,8 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
       return {
         id, state, datasetId: run.defaultDatasetId == null ? null : identifier(run.defaultDatasetId),
         collectedAt: run.finishedAt == null ? null : providerDate(run.finishedAt),
-        cents: state === "pending" ? null : cents(run.usageTotalUsd),
+        cents: state === "pending" ? null : profile ? profile.settleCost(run) : cents(run.usageTotalUsd),
+        ...(profile && state !== "pending" ? { datasetExpiresAt: profile.expiresAt(run) } : {}),
       };
     },
     async size(datasetId) {
@@ -230,7 +280,7 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
       const response = await request({
         method: "GET", path: `/v2/datasets/${identifier(datasetId)}/items`,
         query: { offset: String(offset), limit: String(limit), format: "json", clean: "false", desc: "false", fields: pageFields },
-      });
+      }, profile ? "dataset" : undefined);
       if (!response || !Array.isArray(response.body) || response.body.length > limit ||
         headerNumber(response.headers, "x-apify-pagination-offset") !== offset ||
         headerNumber(response.headers, "x-apify-pagination-count") !== response.body.length) {
@@ -238,24 +288,26 @@ export function createApifyProvider(configuration: ApifyMapping, deps: {
       }
       return { total: headerNumber(response.headers, "x-apify-pagination-total"), items: response.body };
     },
-    normalize(item, collectedAt, workspace) {
+    normalize(item, collectedAt, workspace, input) {
+      if (profile) return profile.normalize(item, collectedAt, workspace, input);
+      if (!output) throw new ProviderFailure("schema");
       const row = object(item);
-      const id = field(row, map.output.id);
-      const content = field(row, map.output.content);
-      const published = field(row, map.output.published);
-      const collected = field(row, map.output.collected);
-      const engagement = field(row, map.output.engagement);
-      const author = map.retainAuthor ? field(row, map.output.author) : null;
+      const id = field(row, output.id);
+      const content = field(row, output.content);
+      const published = field(row, output.published);
+      const collected = field(row, output.collected);
+      const engagement = field(row, output.engagement);
+      const author = map.retainAuthor ? field(row, output.author) : null;
       if (typeof id !== "string" || !id.trim() || id.trim().length > 200 ||
         typeof content !== "string" || !content.trim() || content.length > 16000 ||
         (author != null && (typeof author !== "string" || author.length > 240))) throw new ProviderFailure("schema");
       let sourceUrl: string | null = null;
-      const rawUrl = map.permittedUrlHosts.length ? field(row, map.output.url) : null;
+      const rawUrl = hosts.length ? field(row, output.url) : null;
       if (typeof rawUrl === "string" && rawUrl.length <= 2000) {
         try {
           const parsed = new URL(rawUrl);
           if (parsed.protocol === "https:" && !parsed.username && !parsed.password && !parsed.port &&
-            map.permittedUrlHosts.includes(parsed.hostname)) sourceUrl = parsed.origin + parsed.pathname;
+            hosts.includes(parsed.hostname)) sourceUrl = parsed.origin + parsed.pathname;
         } catch { /* Invalid URLs remain missing provenance. */ }
       }
       const acquisitionTime = providerDate(collected ?? collectedAt);

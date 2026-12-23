@@ -72,6 +72,7 @@ export function createAcquisitionService(deps: {
       return rpc<string>("approve", { p_plan: {
         ...plan, platform: source.platform, mapping_digest: source.fingerprint,
         normalization_version: source.normalizationVersion,
+        ...(source.datasetAccountId ? { dataset_account_id: source.datasetAccountId } : {}),
         source_policy_ref: source.sourcePolicyRef, retention_policy_ref: source.retentionPolicyRef,
       } });
     },

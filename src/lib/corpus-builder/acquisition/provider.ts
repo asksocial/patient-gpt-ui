@@ -8,6 +8,7 @@ export type SourceApproval = {
   platform: string;
   sourcePolicyRef: string;
   retentionPolicyRef: string;
+  datasetAccountId?: string;
 };
 
 export type AcquisitionInput = {
@@ -25,6 +26,7 @@ export type ProviderRun = {
   datasetId: string | null;
   collectedAt: string | null;
   cents: number | null;
+  datasetExpiresAt?: string;
 };
 
 export type DatasetOwnership = {
@@ -36,19 +38,22 @@ export type DatasetOwnership = {
 
 export interface AcquisitionProvider {
   readonly approval: Readonly<SourceApproval>;
+  readonly recoveryMode?: "manual";
+  readonly requiresDatasetExpiry?: boolean;
+  preflight?(input: AcquisitionInput): Promise<void>;
   submit(input: AcquisitionInput): Promise<string>;
   reconcile(input: AcquisitionInput, submittedAt: string): Promise<string | null>;
   status(runId: string): Promise<ProviderRun>;
   size(datasetId: string): Promise<number>;
   inspectExclusiveDataset?(datasetId: string, runId: string): Promise<{ total: number; ownership: DatasetOwnership }>;
   page(datasetId: string, offset: number, limit: number): Promise<{ total: number; items: unknown[] }>;
-  normalize(item: unknown, collectedAt: string, workspace: string): BuilderSource;
+  normalize(item: unknown, collectedAt: string, workspace: string, input?: AcquisitionInput): BuilderSource;
   cancel(runId: string): Promise<void>;
 }
 
 export class ProviderFailure extends Error {
   constructor(
-    readonly kind: "temporary" | "rate_limit" | "permanent" | "schema",
+    readonly kind: "temporary" | "rate_limit" | "permanent" | "schema" | "dataset_unavailable",
     readonly retryAfterSeconds = 0,
   ) {
     super(`Acquisition provider ${kind}`);

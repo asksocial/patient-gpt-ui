@@ -32,7 +32,7 @@ const makeResponse = (body: unknown, status = 200, headers: Record<string, strin
 
 function fixture(mode = "successful") {
   const calls: Parameters<ApifyTransport>[0][] = [];
-  let originalInput: Record<string, string | number> | undefined;
+  let originalInput: Record<string, unknown> | undefined;
   let status = "SUCCEEDED";
   let failedOnce = false;
   const items = Array.from({ length: mode === "empty" ? 0 : 11 }, (_, i) =>

@@ -1,10 +1,16 @@
 import "server-only";
 
 import { getSupabaseServerClient } from "../../supabase/server";
+import { createApifyHttpTransport } from "./apify-http";
 import { createAcquisitionService } from "./service";
 import type { AcquisitionProvider } from "./provider";
 
-/** Gate 2A has no default Actor, transport, public callback, or scheduler. */
+/** Resolve the isolated runtime secret only when explicitly constructing a transport. */
+export function acquisitionApifyTransport(request: typeof fetch = fetch) {
+  return createApifyHttpTransport(process.env.APIFY_API_TOKEN ?? "", request);
+}
+
+/** No provider or transport is registered by default. */
 export function corpusAcquisitionFor(
   providers: readonly AcquisitionProvider[],
   session: Parameters<typeof createAcquisitionService>[0]["session"],

@@ -9,7 +9,8 @@ const MAX_RESPONSE_BYTES = 2_000_000;
 export function createApifyHttpTransport(token: string, request: typeof fetch): ApifyTransport {
   if (!/^apify_api_[a-zA-Z0-9_-]{10,200}$/.test(token)) throw new Error("Apify transport credential unavailable.");
   return async ({ method, path, query, body }) => {
-    if (!/^\/v2\/(?:acts|actor-runs|datasets|key-value-stores)\/[a-zA-Z0-9_/-]+$/.test(path)) {
+    if (!(method === "GET" && path === "/v2/users/me") &&
+      !/^\/v2\/(?:acts|actor-builds|actor-runs|datasets|key-value-stores)\/[a-zA-Z0-9_/-]+$/.test(path)) {
       throw new Error("Invalid Apify request path.");
     }
     const url = new URL(path, APIFY_ORIGIN);

@@ -24,17 +24,18 @@ export type Work = {
   run_id: string | null;
   dataset_id: string | null;
   collected_at: string | null;
+  dataset_expires_at?: string | null;
   verified_cost: number | null;
   failures: number;
   cancel_requested: boolean;
   abort_sent: boolean;
 };
 
-type ReviewCode = "ambiguous" | "schema" | "partial" | "usage" | "limit" | "deadline" | "provider";
+type ReviewCode = "ambiguous" | "schema" | "partial" | "usage" | "limit" | "deadline" | "provider" | "dataset_unavailable";
 type Transition =
   | ["submit", Record<string, never>]
   | ["run", { run_id: string }]
-  | ["bind", { run_id: string; dataset_id: string; collected_at: string; total: number; cents: number; ownership?: DatasetOwnership }]
+  | ["bind", { run_id: string; dataset_id: string; collected_at: string; total: number; cents: number; dataset_expires_at?: string; ownership?: DatasetOwnership }]
   | ["page", { dataset_id: string; offset: number; total: number; rows: BuilderSource[] }]
   | ["finish", { outcome: "succeeded" | "cancelled" | "failed"; cents: number; run_id?: string }]
   | ["abort_sent" | "wait" | "retry", { delay: number }]
@@ -69,7 +70,8 @@ export async function runAcquisitionStep(options: {
 
   const advance = (...step: Transition) => store.advance(work, ...step);
   const review = (code: ReviewCode) => advance("review", { code });
-  const expiry = Date.parse(work.deadline) <= (options.now ?? Date.now)();
+  const now = options.now ?? Date.now;
+  const expiry = Date.parse(work.deadline) <= now();
   if (expiry && !work.cancel_requested) await store.cancel(work.id);
   const cancel = expiry || work.cancel_requested;
   if (cancel && work.phase === "ready") {
@@ -111,6 +113,7 @@ export async function runAcquisitionStep(options: {
     validateAcquisitionInput(input);
     switch (work.phase) {
       case "ready": {
+        await provider.preflight?.(input);
         await advance("submit", {});
         // This POST is never repeated for this work item even if its response
         // or the worker disappears. Recovery starts from the submitting phase.
@@ -118,14 +121,15 @@ export async function runAcquisitionStep(options: {
         try {
           run_id = await provider.submit(input);
         } catch (error) {
-          await retry(error instanceof ProviderFailure ? error : undefined);
+          if (provider.recoveryMode === "manual") await review("ambiguous");
+          else await retry(error instanceof ProviderFailure ? error : undefined);
           break;
         }
         await advance("run", { run_id });
         break;
       }
       case "submitting": {
-        if (!work.submitted_at) {
+        if (provider.recoveryMode === "manual" || !work.submitted_at) {
           await review("ambiguous");
           break;
         }
@@ -167,6 +171,11 @@ export async function runAcquisitionStep(options: {
           await review("schema");
           break;
         }
+        if (provider.requiresDatasetExpiry &&
+          (!run.datasetExpiresAt || Date.parse(run.datasetExpiresAt) <= now())) {
+          await review("dataset_unavailable");
+          break;
+        }
         const inspected = await provider.inspectExclusiveDataset?.(run.datasetId, run.id);
         const total = inspected?.total ?? await provider.size(run.datasetId);
         if (!Number.isSafeInteger(total) || total < 0 || total > work.max_rows) {
@@ -177,6 +186,7 @@ export async function runAcquisitionStep(options: {
           await advance("bind", {
             run_id: run.id, dataset_id: run.datasetId, collected_at: run.collectedAt, total, cents: run.cents,
             ...(inspected ? { ownership: inspected.ownership } : {}),
+            ...(run.datasetExpiresAt ? { dataset_expires_at: run.datasetExpiresAt } : {}),
           });
         } catch (error) {
           if (!(error instanceof AcquisitionStoreError) || !error.code?.match(/^(22|23)/)) throw error;
@@ -187,6 +197,11 @@ export async function runAcquisitionStep(options: {
       case "paging": {
         if (work.verified_cost === null || !work.dataset_id || !work.collected_at) {
           await review("schema");
+          break;
+        }
+        if (provider.requiresDatasetExpiry &&
+          (!work.dataset_expires_at || Date.parse(work.dataset_expires_at) <= now())) {
+          await review("dataset_unavailable");
           break;
         }
         if (cancel) {
@@ -204,7 +219,7 @@ export async function runAcquisitionStep(options: {
           await advance("finish", { outcome: "failed", cents: work.verified_cost });
           break;
         }
-        const rows = page.items.map(row => provider.normalize(row, work.collected_at!, workspace));
+        const rows = page.items.map(row => provider.normalize(row, work.collected_at!, workspace, input));
         try {
           await advance("page", { dataset_id: work.dataset_id, offset: work.offset, total: work.rows, rows });
         } catch (error) {
@@ -218,7 +233,8 @@ export async function runAcquisitionStep(options: {
     }
   } catch (error) {
     if (!(error instanceof ProviderFailure)) throw error;
-    if (error.kind === "temporary" || error.kind === "rate_limit") await retry(error);
+    if (error.kind === "dataset_unavailable") await review("dataset_unavailable");
+    else if (error.kind === "temporary" || error.kind === "rate_limit") await retry(error);
     else if (work.phase === "paging" && work.verified_cost !== null) {
       await advance("finish", { outcome: "failed", cents: work.verified_cost });
     } else await review(error.kind === "schema" ? "schema" : "provider");

@@ -25,6 +25,16 @@ export type BuilderSource = {
   author_key?: string | null;
   engagement?: number | null;
   match_kind?: "returned" | "confirmed";
+  lineage?: {
+    kind: "post" | "comment";
+    root_id: string;
+    parent_id: string | null;
+    community: string;
+    title: string | null;
+    score: number | null;
+    attribution: "search_result" | "inherited";
+    comment_query_mentioned: boolean | null;
+  };
 };
 
 type Settlement = "succeeded" | "failed" | "cancelled";
