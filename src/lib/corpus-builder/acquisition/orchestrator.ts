@@ -113,6 +113,10 @@ export async function runAcquisitionStep(options: {
     validateAcquisitionInput(input);
     switch (work.phase) {
       case "ready": {
+        if (work.normalization_version === "reddit-pilot-v1" && !provider.preflight) {
+          await review("provider");
+          break;
+        }
         await provider.preflight?.(input);
         await advance("submit", {});
         // This POST is never repeated for this work item even if its response

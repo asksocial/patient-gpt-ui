@@ -121,7 +121,7 @@ function harness(mode: string) {
       busy = false;
     },
   };
-  const step = () => runAcquisitionStep({ planId: attempt, workspace, store, providerFor: () => f.provider, now: () => clock });
+  const step = () => runAcquisitionStep({ planId: attempt, workspace, store, providerFor: () => mode === "no-preflight" ? { ...f.provider, preflight: undefined } : f.provider, now: () => clock });
   const drain = async () => {
     for (let i = 0; i < 10; i++) if (await step() === "idle") return outcome;
     assert.fail("Mock lifecycle did not stop");
@@ -162,7 +162,7 @@ async function main() {
     { ...post, sourceInput: "Mounjaro" }, { ...comment, parentId: null }, { ...comment, parentId: "t3_other" },
   ]) assert.throws(() => provider.normalize(malformed, finished, workspace, input));
   for (const [mode, expected] of [
-    ["success", "succeeded"], ["wrong-build", "schema"], ["unknown-pricing", "schema"],
+    ["success", "succeeded"], ["no-preflight", "provider"], ["wrong-build", "schema"], ["unknown-pricing", "schema"],
     ["wrong-credential-account", "schema"], ["lost", "ambiguous"], ["rejected", "ambiguous"], ["unknown-cost", "usage"],
     ["extra-cost", "usage"], ["unowned", "schema"], ["dataset-missing", "dataset_unavailable"],
     ["transient-page", "succeeded"],
@@ -171,7 +171,7 @@ async function main() {
     await Promise.all([run.step(), run.step()]);
     assert.equal(await run.drain(), expected);
     const posts = run.calls.filter(call => call.method === "POST");
-    assert.equal(posts.length, ["wrong-build", "unknown-pricing", "wrong-credential-account"].includes(mode) ? 0 : 1);
+    assert.equal(posts.length, ["no-preflight", "wrong-build", "unknown-pricing", "wrong-credential-account"].includes(mode) ? 0 : 1);
     if (posts.length) {
       assert.equal(posts[0].query?.memory, "1024");
       assert.equal(posts[0].query?.timeout, "300");

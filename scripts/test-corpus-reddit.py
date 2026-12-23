@@ -14,7 +14,7 @@ KEYWORDS = ["GLP-1", "semaglutide", "tirzepatide", "Ozempic", "Mounjaro"]
 START, END = "2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z"
 
 
-def exercise(http, sql):
+def exercise(http, sql, *, barrier=False):
     digests = retention.exercise(http, sql)
     home = {"p_workspace": base.WORKSPACE, "p_principal": "org_builder", "p_actor": "builder-admin"}
     foreign = {"p_workspace": base.FOREIGN, "p_principal": "org_foreign", "p_actor": "other-admin"}
@@ -80,6 +80,38 @@ def exercise(http, sql):
     def advance(work, operation, **data):
         return ok("acquisition_advance", args(work, operation, **data))
 
+    def decision(p, stage, suffix, **fields):
+        status = ok("acquisition_status", {"p_plan": p})
+        first = next(j["id"] for j in status["jobs"] if j["query"] == "GLP-1")
+        return {"p_plan": p, "p_first_work": first, "p_decision": stage,
+                "p_evidence": f"51000000-0000-4000-8000-{suffix:012d}", **fields}
+
+    if barrier:
+        status = ok("acquisition_status", {"p_plan": plan})
+        assert all(j["dispatch_held"] for j in status["jobs"]) and claim() is None
+        assert sum(j["reserved_cents"] for j in status["jobs"]) == 100
+        first_auth = decision(plan, "first_authorized", 1, p_billing_valid_until=status["deadline"])
+        later = [j["id"] for j in status["jobs"] if j["query"] != "GLP-1"]
+        review = decision(plan, "first_reviewed", 2)
+        release = decision(plan, "remainder_authorized", 3, p_remaining_work=later)
+        deny("acquisition_pilot_decide", first_auth, role="authenticated")
+        deny("acquisition_pilot_decide", first_auth, {**home, "p_actor": "builder-viewer"}, code="42501")
+        deny("acquisition_pilot_decide", first_auth, foreign, code="42501")
+        deny("acquisition_pilot_decide", {**first_auth, "p_first_work": later[0]}, code="22023")
+        deny("acquisition_pilot_decide", {**first_auth, "p_billing_valid_until": collected}, code="P0001")
+        deny("acquisition_pilot_decide", release, code="P0001")
+        ok("acquisition_pilot_decide", first_auth)
+        ok("acquisition_pilot_decide", first_auth)
+        deny("acquisition_pilot_decide", {**first_auth, "p_evidence": review["p_evidence"]}, code="22023")
+        deny("acquisition_pilot_decide", review, code="P0001")
+        # Simulate a lease acquired before migration. A held row must still be un-submittable.
+        legacy_token = "61000000-0000-4000-8000-000000000001"
+        sql(f"""update corpus_builder.acquisition_work set lease_token='{legacy_token}',
+             lease_until=clock_timestamp()+interval '1 minute' where id='{later[0]}'""")
+        deny("acquisition_advance", {"p_work": later[0], "p_lease": legacy_token,
+                                   "p_step": "submit", "p_data": {}}, code="P0001")
+        sql(f"update corpus_builder.acquisition_work set lease_token=null,lease_until=null where id='{later[0]}'")
+
     def rows(keyword):
         common = {"published_at": "2026-12-01T00:00:00Z", "collected_at": collected, "match_kind": "returned"}
         lineage = {"root_id": "t3_abc", "community": "synthetic"}
@@ -103,6 +135,8 @@ def exercise(http, sql):
         work = next(w for w in leases if w)
         keyword, attempt = work["query"], work["attempt_id"]
         seen.add(keyword)
+        if barrier and i == 0:
+            assert keyword == "GLP-1" and work["id"] == first_auth["p_first_work"]
         advance(work, "submit")
         advance(work, "run", run_id=f"gate2c-run-{i}")
         work = claim()
@@ -113,6 +147,7 @@ def exercise(http, sql):
                                  "dataset_id": dataset, "run_id": work["run_id"]}}
         if i == 0:
             deny("acquisition_advance", args(work, "bind", **{**binding, "total": 21}), code="P0001")
+            deny("acquisition_advance", args(work, "bind", **{**binding, "cents": 21}), code="P0001")
             deny("acquisition_advance", args(work, "bind", **{**binding, "dataset_expires_at": collected}), code="22023")
         advance(work, "bind", **binding)
         work = claim()
@@ -123,6 +158,22 @@ def exercise(http, sql):
             first_page = {"p_attempt": attempt, "p_offset": 0, "p_rows": source}
         advance(work, "page", dataset_id=dataset, offset=0, total=2, rows=source)
         advance(claim(), "finish", outcome="succeeded", cents=2)
+        if barrier and i == 0:
+            assert claim() is None
+            deny("acquisition_pilot_decide", release, code="P0001")
+            ok("acquisition_pilot_decide", review)
+            assert claim() is None
+            deny("acquisition_pilot_decide", {**release, "p_remaining_work": [*later[:3], later[0]]}, code="22023")
+            deny("acquisition_pilot_decide", {**release, "p_evidence": review["p_evidence"]}, code="23505")
+            with ThreadPoolExecutor(2) as pool:
+                list(pool.map(lambda _: ok("acquisition_pilot_decide", release), range(2)))
+            ok("acquisition_pilot_decide", {**release, "p_remaining_work": list(reversed(later))})
+            decided = ok("acquisition_status", {"p_plan": plan})["pilot_decisions"]
+            assert [d["decision"] for d in decided] == ["first_authorized", "first_reviewed", "remainder_authorized"]
+            assert decided[1]["review_result"]["settled_cents"] == 2 and decided[1]["review_result"]["rows"] == 2
+            assert len(set(decided[2]["remaining_work_ids"])) == 4
+            assert sql(f"""select count(*) from corpus_builder.audit_events
+                where resource_id='{plan}' and action like 'pilot.%'""") == "3"
     assert seen == set(KEYWORDS) and claim() is None
     assert ok("builder_page", first_page) == 2
     state = ok("acquisition_status", {"p_plan": plan})["jobs"]
@@ -155,6 +206,9 @@ def exercise(http, sql):
 
     _, held = config("reddit-review")
     held_plan = ok("acquisition_approve", {"p_plan": held})
+    if barrier:
+        deadline = ok("acquisition_status", {"p_plan": held_plan})["deadline"]
+        ok("acquisition_pilot_decide", decision(held_plan, "first_authorized", 4, p_billing_valid_until=deadline))
     work = claim(held_plan)
     advance(work, "submit")
     advance(work, "review", code="ambiguous")
@@ -162,6 +216,35 @@ def exercise(http, sql):
     deny("acquisition_resume", {"p_work": work["id"]}, code="42501")
     review = next(j for j in ok("acquisition_status", {"p_plan": held_plan})["jobs"] if j["id"] == work["id"])
     assert review["reserved_cents"] == 20 and review["actual_cents"] is None
+    if barrier:
+        deny("acquisition_pilot_decide", decision(held_plan, "first_reviewed", 5), code="P0001")
+        _, empty = config("reddit-empty")
+        empty_plan = ok("acquisition_approve", {"p_plan": empty})
+        deadline = ok("acquisition_status", {"p_plan": empty_plan})["deadline"]
+        ok("acquisition_pilot_decide", decision(empty_plan, "first_authorized", 6, p_billing_valid_until=deadline))
+        work = claim(empty_plan)
+        advance(work, "submit")
+        advance(work, "run", run_id="gate2d-empty-run")
+        work = claim(empty_plan)
+        advance(work, "bind", run_id=work["run_id"], dataset_id="gate2d-empty-data", total=0, cents=1,
+                collected_at=collected, dataset_expires_at=expires,
+                ownership={"method": "apify.dataset-owner-v1", "account_id": "SyntheticOwner",
+                           "dataset_id": "gate2d-empty-data", "run_id": work["run_id"]})
+        advance(claim(empty_plan), "finish", outcome="succeeded", cents=1)
+        assert claim(empty_plan) is None
+        deny("acquisition_pilot_decide", decision(empty_plan, "first_reviewed", 7), code="P0001")
+
+        _, expiring = config("reddit-billing-expiry")
+        expiry_plan = ok("acquisition_approve", {"p_plan": expiring})
+        short_expiry = sql("select (clock_timestamp()+interval '2 seconds')::text")
+        ok("acquisition_pilot_decide", decision(expiry_plan, "first_authorized", 8, p_billing_valid_until=short_expiry))
+        work = claim(expiry_plan)
+        assert work and work["query"] == "GLP-1"
+        sql("select pg_sleep(2.1)")
+        deny("acquisition_advance", args(work, "submit"), code="P0001")
+        assert claim(expiry_plan) is None
+        assert sql("select not has_table_privilege('service_role','corpus_builder.pilot_dispatch_decisions','INSERT,UPDATE,DELETE')") == "t"
+        print("PASS durable GLP-1-only dispatch, staged review/release, stale lease, and billing expiry", flush=True)
     print("PASS Reddit plan: fenced sequential claims, fixed allocations, deduplication, lineage, expiry, replay and ambiguous hold", flush=True)
     return {**digests, "reddit_frame": frame_manifest["digest"], "reddit_manifest": new_manifest["digest"]}
 
@@ -172,10 +255,11 @@ def main():
     parser.add_argument("--postgrest", required=True, type=lambda path: Path(path).resolve())
     args = parser.parse_args()
     names = ("202611180004_corpus_acquisition_connector.sql", "202611180005_corpus_revision_retention.sql",
-             "202611180006_corpus_dataset_release.sql", "20261230000001_corpus_reddit_pilot.sql")
+             "202611180006_corpus_dataset_release.sql", "20261230000001_corpus_reddit_pilot.sql",
+             "20261230000002_corpus_pilot_approval_barrier.sql")
     migrations = tuple(base.MIGRATIONS / name for name in names)
     first, second = (base.build(args, base.migrations(), label, extension=migrations,
-                               check_extension=exercise, retention=True) for label in ("one", "two"))
+                               check_extension=lambda http, sql: exercise(http, sql, barrier=True), retention=True) for label in ("one", "two"))
     assert first == second, (first, second)
     print("PASS two fresh Reddit pilot profiles with matching fingerprints", first)
 

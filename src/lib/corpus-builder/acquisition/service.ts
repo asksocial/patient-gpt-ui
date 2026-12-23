@@ -13,12 +13,29 @@ type Plan = {
 };
 
 type Auth = { userId: string; principalId: string; active: boolean; administrator: boolean };
+type PilotDecision =
+  | { decision: "first_authorized"; evidence: string; billingValidUntil: string }
+  | { decision: "first_reviewed"; evidence: string }
+  | { decision: "remainder_authorized"; evidence: string; remainingWork: readonly [string, string, string, string] };
+
 type PlanStatus = {
   id: string;
   deadline: string;
+  pilot_decisions: {
+    decision: PilotDecision["decision"];
+    evidence_ref: string;
+    actor_id: string;
+    recorded_at: string;
+    first_work_id: string;
+    billing_valid_until: string | null;
+    remaining_work_ids: string[] | null;
+    review_result: { run_id: string; dataset_id: string; rows: number; settled_cents: number } | null;
+  }[] | null;
   jobs: {
     id: string;
     phase: string;
+    query: string;
+    dispatch_held: boolean;
     cancel_requested: boolean;
     review_code: string | null;
     offset: number;
@@ -75,6 +92,13 @@ export function createAcquisitionService(deps: {
         ...(source.datasetAccountId ? { dataset_account_id: source.datasetAccountId } : {}),
         source_policy_ref: source.sourcePolicyRef, retention_policy_ref: source.retentionPolicyRef,
       } });
+    },
+    async decidePilot(workspace: string, plan: string, firstWork: string, approval: PilotDecision) {
+      return (await access(workspace))<void>("pilot_decide", {
+        p_plan: plan, p_first_work: firstWork, p_decision: approval.decision, p_evidence: approval.evidence,
+        ...(approval.decision === "first_authorized" ? { p_billing_valid_until: approval.billingValidUntil } : {}),
+        ...(approval.decision === "remainder_authorized" ? { p_remaining_work: approval.remainingWork } : {}),
+      });
     },
     async step(workspace: string, planId: string) {
       const rpc = await access(workspace);
